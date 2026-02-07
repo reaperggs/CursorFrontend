@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cursor - The AI Code Editor</title>
+    <style>
+        /* --- RESET & VARIABLES --- */
+        :root {
+            --bg-body: #000000;
+            --bg-card: #09090b;
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --border-light: #27272a;
+            --accent-primary: #ffffff;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --max-width: 1200px;
+            --nav-height: 64px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+            transition: color 0.2s;
+        }
+
+        ul {
+            list-style: none;
+        }
+
+        /* --- UTILITIES --- */
+        .container {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .flex {
+            display: flex;
+        }
+
+        .flex-col {
+            flex-direction: column;
+        }
+
+        .items-center {
+            align-items: center;
+        }
+
+        .justify-between {
+            justify-content: space-between;
+        }
+
+        .justify-center {
+            justify-content: center;
+        }
+
+        .gap-2 {
+            gap: 8px;
+        }
+
+        .gap-4 {
+            gap: 16px;
+        }
+
+        .gap-8 {
+            gap: 32px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-sm {
+            font-size: 0.875rem;
+        }
+
+        .text-lg {
+            font-size: 1.125rem;
+        }
+
+        .text-muted {
+            color: var(--text-muted);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-primary);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-light);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--border-light);
+        }
+
+        .section-padding {
+            padding: 80px 0;
+        }
+
+        /* --- HEADER --- */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-light);
+            height: var(--nav-height);
+        }
+
+        .nav-inner {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-links {
+            display: none;
+        }
+
+        .nav-links a {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .nav-links a:hover {
+            color: var(--text-main);
+        }
+
+        @media (min-width: 768px) {
+            .nav-links {
+                display: flex;
+                gap: 24px;
+            }
+        }
+
+        /* --- HERO --- */
+        .hero {
+            padding-top: 80px;
+            padding-bottom: 60px;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            line-height: 1.1;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin-bottom: 24px;
+            background: linear-gradient(to bottom right, #fff, #888);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @media (min-width: 768px) {
+            .hero h1 {
+                font-size: 4.5rem;
+                max-width: 900px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+
+        .hero-cta {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 60px;
+        }
+
+        @media (min-width: 640px) {
+            .hero-cta {
+                flex-direction: row;
+                justify-content: center;
+            }
+        }
+
+        .hero-btn {
+            padding: 12px 24px;
+            border-radius: 999px;
+            font-size: 16px;
+        }
+
+        /* Fake UI Window */
+        .ui-window {
+            background: #111;
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            margin: 0 auto;
+            max-width: 1000px;
+            aspect-ratio: 16/9;
+            position: relative;
+        }
+
+        .ui-header {
+            height: 40px;
+            background: #1a1a1a;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            gap: 8px;
+        }
+
+        .ui-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #333;
+        }
+
+        .ui-dot.red {
+            background: #ff5f56;
+        }
+
+        .ui-dot.yellow {
+            background: #ffbd2e;
+        }
+
+        .ui-dot.green {
+            background: #27c93f;
+        }
+
+        .ui-content {
+            padding: 24px;
+            font-family: 'Courier New', monospace;
+            color: #d4d4d4;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .code-line {
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .cursor-block {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: #fff;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* --- FEATURES --- */
+        .feature-section {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            align-items: center;
+        }
+
+        @media (min-width: 1024px) {
+            .feature-section {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .feature-section.reverse {
+                flex-direction: row-reverse;
+            }
+
+            .feature-text {
+                width: 45%;
+                text-align: left;
+            }
+
+            .feature-visual {
+                width: 50%;
+            }
+        }
+
+        .feature-text h2 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            line-height: 1.1;
+        }
+
+        .feature-text p {
+            font-size: 1.125rem;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        .link-arrow {
+            color: var(--text-main);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 2px;
+        }
+
+        .link-arrow:hover {
+            border-color: #fff;
+        }
+
+        .feature-visual {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            aspect-ratio: 4/3;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .visual-placeholder {
+            text-align: center;
+        }
+
+        .visual-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        /* --- TESTIMONIALS --- */
+        .testimonials {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            margin-top: 40px;
+        }
+
+        @media (min-width: 768px) {
+            .testimonials {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .testimonials {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .testimonial-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            padding: 24px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+        }
+
+        .quote {
+            font-size: 15px;
+            color: #d1d5db;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .author {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .role {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* --- FOOTER --- */
+        footer {
+            border-top: 1px solid var(--border-light);
+            padding: 80px 0 40px;
+            background: #000;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 40px;
+            margin-bottom: 60px;
+        }
+
+        @media (min-width: 768px) {
+            .footer-grid {
+                grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+            }
+        }
+
+        .footer-col h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-main);
+        }
+
+        .footer-col ul li {
+            margin-bottom: 12px;
+        }
+
+        .footer-col a {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .footer-col a:hover {
+            color: var(--text-main);
+        }
+
+        .footer-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            border-top: 1px solid var(--border-light);
+            padding-top: 40px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        @media (min-width: 768px) {
+            .footer-bottom {
+                flex-direction: row;
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="container nav-inner">
+            <a href="#" class="logo">Cursor</a>
+
+            <nav class="nav-links">
+                <a href="#">Product</a>
+                <a href="#">Enterprise</a>
+                <a href="#">Pricing</a>
+                <a href="#">Resources</a>
+            </nav>
+
+            <div class="flex items-center gap-4">
+                <a href="#" class="text-sm text-muted">Sign in</a>
+                <a href="#" class="btn btn-primary">Download</a>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero container">
+        <h1>The AI Code Editor<br>built to make you productive</h1>
+        <p class="text-muted text-lg"
+            style="margin-bottom: 32px; max-width: 600px; margin-left: auto; margin-right: auto;">
+            Cursor is the best way to code with AI. Built for speed, accuracy, and security.
+        </p>
+
+        <div class="hero-cta">
+            <a href="#" class="btn btn-primary hero-btn">Download for macOS</a>
+            <a href="#" class="btn btn-outline hero-btn">Try mobile agent</a>
+        </div>
+
+        <div class="ui-window">
+            <div class="ui-header">
+                <div class="ui-dot red"></div>
+                <div class="ui-dot yellow"></div>
+                <div class="ui-dot green"></div>
+                <div style="margin-left: auto; font-size: 12px; color: #555;">App.tsx</div>
+            </div>
+            <div class="ui-content">
+                <span class="code-line"><span style="color: #c678dd">import</span> React <span
+                        style="color: #c678dd">from</span> 'react';</span>
+                <span class="code-line"><span style="color: #c678dd">function</span> <span
+                        style="color: #61afef">App</span>() {</span>
+                <span class="code-line">&nbsp;&nbsp;<span style="color: #c678dd">return</span> (</span>
+                <span class="code-line">&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span style="color: #e06c75">div</span>
+                    className="app"&gt;</span>
+                <span class="code-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span
+                        style="color: #e06c75">h1</span>&gt;Hello, Cursor!&lt;/<span
+                        style="color: #e06c75">h1</span>&gt;</span>
+                <span class="code-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{/* AI is writing code here... */}</span>
+                <span class="code-line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span
+                        style="color: #e06c75">Button</span> onClick={() => <span class="cursor-block"></span>}
+                    /&gt;</span>
+                <span class="code-line">&nbsp;&nbsp;&nbsp;&nbsp;&lt;/<span style="color: #e06c75">div</span>&gt;</span>
+                <span class="code-line">&nbsp;&nbsp;);</span>
+                <span class="code-line">}</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="container section-padding">
+        <div class="feature-section">
+            <div class="feature-text">
+                <h2>Agents turn ideas into code</h2>
+                <p>Accelerate development by handing off tasks to Cursor, while you focus on making decisions.</p>
+                <a href="#" class="link-arrow">Learn about agentic development →</a>
+            </div>
+            <div class="feature-visual">
+                <div class="visual-placeholder">
+                    <span class="visual-icon">#</span>
+                    <div>Agent Mode Interface</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="container section-padding">
+        <div class="feature-section reverse">
+            <div class="feature-text">
+                <h2>Magically accurate autocomplete</h2>
+                <p>Our specialized Tab model predicts your next action with striking speed and precision.</p>
+                <a href="#" class="link-arrow">Learn about Tab →</a>
+            </div>
+            <div class="feature-visual">
+                <div class="visual-placeholder">
+                    <span class="visual-icon">#</span>
+                    <div>Cursor Tab Prediction</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="container section-padding">
+        <div class="text-center" style="margin-bottom: 60px;">
+            <h2 style="font-size: 2.5rem; font-weight: 600;">The new way to build software.</h2>
+        </div>
+
+        <div class="testimonials">
+            <div class="testimonial-card">
+                <div class="quote">"It was night and day from one batch to another, adoption went from single digits to
+                    over 80%."</div>
+                <div>
+                    <div class="author">Diana Hu</div>
+                    <div class="role">General Partner, Y Combinator</div>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <div class="quote">"My favorite enterprise AI service is Cursor. Every one of our engineers are now
+                    assisted by AI."</div>
+                <div>
+                    <div class="author">Jensen Huang</div>
+                    <div class="role">CEO, NVIDIA</div>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <div class="quote">"The most useful AI tool that I currently pay for, hands down, is Cursor."</div>
+                <div>
+                    <div class="author">shadcn</div>
+                    <div class="role">Creator of shadcn/ui</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <a href="#" class="logo" style="display:block; margin-bottom: 16px;">Cursor</a>
+                    <p class="text-muted text-sm">Built to make you extraordinarily productive.</p>
+                </div>
+                <div class="footer-col">
+                    <h3>Product</h3>
+                    <ul>
+                        <li><a href="#">Agents</a></li>
+                        <li><a href="#">Tab</a></li>
+                        <li><a href="#">Enterprise</a></li>
+                        <li><a href="#">Pricing</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Resources</h3>
+                    <ul>
+                        <li><a href="#">Blog</a></li>
+                        <li><a href="#">Changelog</a></li>
+                        <li><a href="#">Docs</a></li>
+                        <li><a href="#">Community</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Company</h3>
+                    <ul>
+                        <li><a href="#">Careers</a></li>
+                        <li><a href="#">Brand</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Connect</h3>
+                    <ul>
+                        <li><a href="#">Twitter / X</a></li>
+                        <li><a href="#">GitHub</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <div>© 2026 Anysphere, Inc.</div>
+                <div class="flex gap-4">
+                    <a href="#">Privacy</a>
+                    <a href="#">Terms</a>
+                    <a href="#">Security</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+</body>
+
+</html>
